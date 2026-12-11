@@ -43,6 +43,11 @@ impl Circuit for ChunkCircuit {
     fn validate(witness: Self::Witness) -> Self::PublicInputs {
         let version = Version::from(witness.version);
         assert_eq!(version.fork, witness.fork_name);
+        assert_eq!(
+            version.is_validium(),
+            witness.validium.is_some(),
+            "validium witness must be present iff domain is Validium"
+        );
 
         let chunk_info = ChunkInfo::try_from(witness).expect("failed to execute chunk");
         (chunk_info, version)

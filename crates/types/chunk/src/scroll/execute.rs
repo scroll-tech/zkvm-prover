@@ -19,6 +19,14 @@ use types_base::{
 /// `compression_infos` can be `None` in host mode.
 /// But in guest mode, it must be provided.
 pub fn execute(witness: ChunkWitness) -> Result<ChunkInfo, String> {
+    let version = types_base::version::Version::from(witness.version);
+    if version.is_validium() != witness.validium.is_some() {
+        return Err(format!(
+            "validium witness mismatch for version {:?}: validium.is_some() == {}",
+            version,
+            witness.validium.is_some()
+        ));
+    }
     let chain = Chain::from_id(witness.blocks[0].chain_id);
     let prev_blockhash = witness.blocks[0].header.parent_hash();
     let post_blockhash = witness
