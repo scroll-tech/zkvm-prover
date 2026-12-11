@@ -69,7 +69,7 @@ where
                 "mismatch between proofs and input commits"
             );
 
-            for (proof, input_commit) in proofs.iter().zip(input_commits.iter()) {
+            for (proof, input_commit) in proofs.iter().zip_eq(input_commits.iter()) {
                 Self::verify_commitments(&proof.commitment);
                 verify_proof(
                     &proof.commitment,

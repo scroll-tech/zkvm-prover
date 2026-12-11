@@ -104,6 +104,11 @@ impl<P: Payload> super::BatchInfoBuilder for GenericBatchInfoBuilderV7<P> {
 
         // Validate versions from the blob and batch header.
         let version = Version::from(version);
+        assert!(
+            !version.is_validium(),
+            "expected Scroll domain for BatchInfoBuilderV7, got {:?}",
+            version.domain
+        );
         let stf_version = version.stf_version as u8;
         assert_eq!(
             envelope.version(),

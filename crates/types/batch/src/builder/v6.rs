@@ -1,5 +1,5 @@
 use alloy_primitives::B256;
-use types_base::public_inputs::scroll::batch::BatchInfo;
+use types_base::{public_inputs::scroll::batch::BatchInfo, version::Version};
 
 use crate::{
     BatchHeader, PayloadV6,
@@ -15,9 +15,22 @@ impl super::BatchInfoBuilder for BatchInfoBuilderV6 {
     type Payload = PayloadV6;
 
     fn build(
-        _version: u8,
+        version: u8,
         args: super::BuilderArgs<<Self::Payload as crate::payload::Payload>::BatchHeader>,
     ) -> BatchInfo {
+        let version = Version::from(version);
+        assert!(
+            !version.is_validium(),
+            "expected Scroll domain for BatchInfoBuilderV6, got {:?}",
+            version.domain
+        );
+        assert_eq!(
+            args.header.version(),
+            version.stf_version as u8,
+            "batch header version mismatch: expected(witness)={:?}, got(onchain)={:?}",
+            version.stf_version as u8,
+            args.header.version()
+        );
         // Construct the batch payload using blob bytes.
         let envelope = <<Self::Payload as Payload>::Envelope as Envelope>::from_slice(
             args.blob_bytes.as_slice(),

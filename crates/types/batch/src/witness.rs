@@ -5,6 +5,7 @@ use types_base::{
         ForkName,
         scroll::{batch::BatchInfo, chunk::ChunkInfo},
     },
+    version::{Codec, Domain, Version},
 };
 
 use crate::{
@@ -114,10 +115,11 @@ impl ProofCarryingWitness for BatchWitness {
 
 impl From<&BatchWitness> for BatchInfo {
     fn from(witness: &BatchWitness) -> Self {
+        let version = Version::from(witness.version);
         let chunk_infos = witness.chunk_infos.to_vec();
 
-        match &witness.reference_header {
-            ReferenceHeader::V6(header) => {
+        match (version.domain, version.codec, &witness.reference_header) {
+            (Domain::Scroll, Codec::V6, ReferenceHeader::V6(header)) => {
                 let args = BuilderArgsV6 {
                     header: *header,
                     chunk_infos,
@@ -126,7 +128,7 @@ impl From<&BatchWitness> for BatchInfo {
                 };
                 BatchInfoBuilderV6::build(witness.version, args)
             }
-            ReferenceHeader::V7_V8_V9(header) => {
+            (Domain::Scroll, Codec::V7, ReferenceHeader::V7_V8_V9(header)) => {
                 let point_eval_witness = witness
                     .point_eval_witness
                     .as_ref()
@@ -139,12 +141,21 @@ impl From<&BatchWitness> for BatchInfo {
                 };
                 BatchInfoBuilderV7::build(witness.version, args)
             }
-            ReferenceHeader::V8(_) => {
+            (_, _, ReferenceHeader::V8(_)) => {
                 unreachable!("Unexpected ReferenceHeader::V8 from 0.7.0 onwards");
             }
-            ReferenceHeader::Validium(header) => ValidiumBatchInfoBuilder::build(
-                ValidiumBuilderArgs::new(witness.version, *header, chunk_infos),
-            ),
+            (Domain::Validium, _, ReferenceHeader::Validium(header)) => {
+                ValidiumBatchInfoBuilder::build(ValidiumBuilderArgs::new(
+                    witness.version,
+                    *header,
+                    chunk_infos,
+                ))
+            }
+            (domain, codec, reference_header) => {
+                panic!(
+                    "mismatched batch version (domain={domain:?}, codec={codec:?}) and reference_header={reference_header:?}"
+                );
+            }
         }
     }
 }

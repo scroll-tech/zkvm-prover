@@ -1,4 +1,5 @@
 use alloy_primitives::B256;
+use itertools::Itertools;
 use types_base::{
     public_inputs::scroll::chunk::{BlockContextV2, ChunkInfo, SIZE_BLOCK_CTX},
     utils::keccak256,
@@ -252,7 +253,7 @@ impl super::Payload for GenericPayloadV7 {
 
         // for each block in the batch, check that the block context matches what's provided as
         // witness.
-        for (block_ctx, witness_block_ctx) in self.block_contexts.iter().zip(
+        for (block_ctx, witness_block_ctx) in self.block_contexts.iter().zip_eq(
             chunk_infos
                 .iter()
                 .flat_map(|chunk_info| chunk_info.block_ctxs.as_slice()),

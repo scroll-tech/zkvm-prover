@@ -25,8 +25,13 @@ pub struct ValidiumBatchInfoBuilder;
 
 impl ValidiumBatchInfoBuilder {
     pub fn build(args: ValidiumBuilderArgs) -> BatchInfo {
-        // Check that the batch's STF-version is correct.
+        // Check that the batch's domain and STF-version are correct.
         let version = Version::from(args.version);
+        assert!(
+            version.is_validium(),
+            "expected Validium domain for ValidiumBatchInfoBuilder, got {:?}",
+            version.domain
+        );
         assert_eq!(version.stf_version as u8, args.header.version());
 
         match &args.header {

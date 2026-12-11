@@ -189,6 +189,9 @@ impl MultiVersionPublicInputs for BatchInfo {
         if version.domain == Domain::Validium {
             assert!(self.encryption_key.is_some());
             assert_eq!(self.encryption_key, prev_pi.encryption_key);
+        } else {
+            assert!(self.encryption_key.is_none());
+            assert!(prev_pi.encryption_key.is_none());
         }
     }
 }

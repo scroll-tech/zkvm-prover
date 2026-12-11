@@ -317,6 +317,9 @@ impl MultiVersionPublicInputs for ChunkInfo {
             assert_eq!(self.prev_blockhash, prev_pi.post_blockhash);
             assert!(self.encryption_key.is_some());
             assert_eq!(self.encryption_key, prev_pi.encryption_key);
+        } else {
+            assert!(self.encryption_key.is_none());
+            assert!(prev_pi.encryption_key.is_none());
         }
     }
 }
