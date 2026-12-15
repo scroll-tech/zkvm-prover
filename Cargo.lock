@@ -8309,6 +8309,7 @@ dependencies = [
  "ark-ff 0.5.0",
  "ark-serialize 0.5.0",
  "ecies",
+ "hex",
  "hex-literal 0.4.1",
  "itertools 0.14.0",
  "k256 0.13.4 (git+https://github.com/openvm-org/openvm.git?tag=v2.0.0)",
@@ -8323,6 +8324,7 @@ dependencies = [
  "sbv-trie",
  "scroll-zkvm-types-base",
  "serde",
+ "serde_json",
  "thiserror 2.0.17",
 ]
 
