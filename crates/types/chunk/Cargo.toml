@@ -54,3 +54,7 @@ scroll = [
   "sbv-primitives/scroll-reth-evm-types",
 ]
 scroll-compress-info = ["sbv-core/scroll-compress-info"]
+
+[[example]]
+name = "rewrite_runner"
+required-features = ["scroll"]
