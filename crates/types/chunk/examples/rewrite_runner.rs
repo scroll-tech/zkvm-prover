@@ -49,8 +49,20 @@ fn run(vector: &Value) -> Value {
 }
 
 fn main() {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    // --serve: one vector per stdin line, one result per stdout line (for differential fuzzing).
+    if args.first().map(String::as_str) == Some("--serve") {
+        use std::io::{BufRead, Write};
+        let mut out = std::io::stdout().lock();
+        for line in std::io::stdin().lock().lines() {
+            let vector: Value = serde_json::from_str(&line.expect("stdin")).expect("parse vector");
+            writeln!(out, "{}", run(&vector)).expect("stdout");
+            out.flush().expect("flush");
+        }
+        return;
+    }
     let mut results = Vec::new();
-    for path in std::env::args().skip(1) {
+    for path in args {
         let raw = std::fs::read_to_string(&path).expect("read vectors");
         let vectors: Vec<Value> = serde_json::from_str(&raw).expect("parse vectors");
         for v in vectors.iter().filter(|v| v["l2gethOnly"] != json!(true)) {
