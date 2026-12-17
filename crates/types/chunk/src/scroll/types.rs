@@ -241,12 +241,12 @@ impl BlockExt for RecoveredBlock<Block> {
 
         if let Some((txs, secret_key)) = validium_txs {
             for (validium_tx, tx_in_block) in txs.iter().zip_eq(self.l1_txs_iter()) {
-                match validium::decrypt(validium_tx, secret_key) {
-                    Ok(decrypted) => {
-                        assert_eq!(decrypted, *tx_in_block);
+                match validium::rewrite(validium_tx, secret_key) {
+                    validium::Rewrite::Rewritten(rewritten) => {
+                        assert_eq!(rewritten, *tx_in_block);
                     }
-                    Err(_) => {
-                        // when decryption has failed, the validium_tx is just used for execution with its encrypted bytes
+                    validium::Rewrite::Unchanged(_) => {
+                        // the block must hold the message as queued
                         assert_eq!(*validium_tx, *tx_in_block);
                     }
                 }
