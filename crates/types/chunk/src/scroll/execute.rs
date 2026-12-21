@@ -1,5 +1,6 @@
 use super::{ChunkWitness, types::ChunkExt};
 use ecies::SecretKey;
+use itertools::Itertools;
 use sbv_core::verifier::{self, VerifyResult};
 use sbv_helpers::manually_drop_on_zkvm;
 use sbv_primitives::{
@@ -26,6 +27,30 @@ pub fn execute(witness: ChunkWitness) -> Result<ChunkInfo, String> {
             version,
             witness.validium.is_some()
         ));
+    }
+    if witness.blocks.is_empty() {
+        return Err("empty block witnesses".to_string());
+    }
+    if witness.blocks.len() != witness.compression_infos.len() {
+        return Err(format!(
+            "compression_infos block count mismatch: expected {}, got {}",
+            witness.blocks.len(),
+            witness.compression_infos.len()
+        ));
+    }
+    for (block_idx, (block, compression_infos)) in witness
+        .blocks
+        .iter()
+        .zip_eq(witness.compression_infos.iter())
+        .enumerate()
+    {
+        if block.transactions.len() != compression_infos.len() {
+            return Err(format!(
+                "compression_infos length mismatch at block {block_idx}: expected {}, got {}",
+                block.transactions.len(),
+                compression_infos.len()
+            ));
+        }
     }
     let chain = Chain::from_id(witness.blocks[0].chain_id);
     let prev_blockhash = witness.blocks[0].header.parent_hash();

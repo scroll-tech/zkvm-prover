@@ -48,6 +48,23 @@ impl Circuit for ChunkCircuit {
             witness.validium.is_some(),
             "validium witness must be present iff domain is Validium"
         );
+        assert_eq!(
+            witness.blocks.len(),
+            witness.compression_infos.len(),
+            "compression_infos block count must match blocks length"
+        );
+        for (block_idx, (block, compression_infos)) in witness
+            .blocks
+            .iter()
+            .zip(witness.compression_infos.iter())
+            .enumerate()
+        {
+            assert_eq!(
+                block.transactions.len(),
+                compression_infos.len(),
+                "compression_infos length must match block transactions length at block {block_idx}"
+            );
+        }
 
         let chunk_info = ChunkInfo::try_from(witness).expect("failed to execute chunk");
         (chunk_info, version)
