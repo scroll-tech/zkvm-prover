@@ -31,6 +31,22 @@ pub fn execute(witness: ChunkWitness) -> Result<ChunkInfo, String> {
     if witness.blocks.is_empty() {
         return Err("empty block witnesses".to_string());
     }
+    if witness.blocks[0].header.number == 0 {
+        return Err("block number must be greater than 0".to_string());
+    }
+    for w in witness.blocks.windows(2) {
+        let expected = w[0]
+            .header
+            .number
+            .checked_add(1)
+            .ok_or_else(|| "block number overflow inside chunk".to_string())?;
+        if w[1].header.number != expected {
+            return Err(format!(
+                "non-sequential block number: expected {expected}, got {}",
+                w[1].header.number
+            ));
+        }
+    }
     if witness.blocks.len() != witness.compression_infos.len() {
         return Err(format!(
             "compression_infos block count mismatch: expected {}, got {}",

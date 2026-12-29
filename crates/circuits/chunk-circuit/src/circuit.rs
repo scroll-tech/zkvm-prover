@@ -48,6 +48,22 @@ impl Circuit for ChunkCircuit {
             witness.validium.is_some(),
             "validium witness must be present iff domain is Validium"
         );
+        assert!(!witness.blocks.is_empty(), "empty block witnesses");
+        assert!(
+            witness.blocks[0].header.number > 0,
+            "block number must be greater than 0"
+        );
+        for w in witness.blocks.windows(2) {
+            let expected = w[0]
+                .header
+                .number
+                .checked_add(1)
+                .expect("block number overflow inside chunk");
+            assert_eq!(
+                w[1].header.number, expected,
+                "non-sequential block number inside chunk"
+            );
+        }
         assert_eq!(
             witness.blocks.len(),
             witness.compression_infos.len(),

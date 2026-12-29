@@ -296,6 +296,7 @@ impl MultiVersionPublicInputs for ChunkInfo {
     /// - chain id MUST match
     /// - state roots MUST be chained
     /// - L1 msg queue hash MUST be chained
+    /// - initial block numbers MUST advance contiguously without overflow (EuclidV2+ and Validium)
     ///
     /// Furthermore, for validiums we must also chain the blockhashes.
     fn validate(&self, prev_pi: &Self, version: Version) {
@@ -309,6 +310,28 @@ impl MultiVersionPublicInputs for ChunkInfo {
             assert_eq!(prev_pi.prev_msg_queue_hash, B256::ZERO);
             assert_eq!(self.post_msg_queue_hash, B256::ZERO);
             assert_eq!(prev_pi.post_msg_queue_hash, B256::ZERO);
+        }
+
+        // block numbers must advance contiguously across chunks for all EuclidV2+ and Validium
+        // forks (`block_ctxs` is serialized into `ChunkInfo::pi_by_version` and verified in-circuit
+        // via `AggCircuit::verify_proofs`).
+        if version.fork != ForkName::EuclidV1 {
+            assert!(
+                !prev_pi.block_ctxs.is_empty(),
+                "prev chunk must contain at least one block"
+            );
+            assert!(
+                !self.block_ctxs.is_empty(),
+                "chunk must contain at least one block"
+            );
+            let expected_initial_block_number = prev_pi
+                .initial_block_number
+                .checked_add(u64::try_from(prev_pi.block_ctxs.len()).expect("len(block_ctxs): u64"))
+                .expect("block number overflow across contiguous chunks");
+            assert_eq!(
+                self.initial_block_number, expected_initial_block_number,
+                "discontinuous initial_block_number across contiguous chunks"
+            );
         }
 
         // - blockhash chaining must be validated for validiums.

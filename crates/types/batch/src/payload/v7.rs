@@ -217,8 +217,28 @@ impl super::Payload for GenericPayloadV7 {
         );
         assert_eq!(usize::from(self.num_blocks), self.block_contexts.len());
 
-        // the block number of the first block in the batch
-        assert_eq!(self.initial_block_number, first_chunk.initial_block_number);
+        // the block number of every chunk in the batch must be > 0 and advance contiguously from
+        // `self.initial_block_number` without overflow
+        assert!(
+            self.initial_block_number > 0,
+            "initial_block_number must be greater than 0"
+        );
+        let mut expected_block_number = self.initial_block_number;
+        for chunk_info in chunk_infos.iter() {
+            assert!(
+                !chunk_info.block_ctxs.is_empty(),
+                "chunk must contain at least one block"
+            );
+            assert_eq!(
+                chunk_info.initial_block_number, expected_block_number,
+                "discontinuous chunk initial_block_number against payload"
+            );
+            expected_block_number = expected_block_number
+                .checked_add(
+                    u64::try_from(chunk_info.block_ctxs.len()).expect("len(block_ctxs): u64"),
+                )
+                .expect("batch block number overflow");
+        }
 
         // prev message queue hash
         assert_eq!(
